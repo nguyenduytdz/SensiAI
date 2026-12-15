@@ -1,0 +1,864 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#101018">
+<title>SensiAi - AI Assistant</title>
+
+<style>
+:root {
+    --bg: #101018;
+    --panel: #171722;
+    --panel2: #20202d;
+    --border: #303041;
+    --text: #f5f4fa;
+    --muted: #9999ad;
+    --purple: #a78bfa;
+    --purple2: #805ad5;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: system-ui, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    height: 100dvh;
+    overflow: hidden;
+}
+
+button, textarea {
+    font: inherit;
+}
+
+button {
+    cursor: pointer;
+}
+
+.app {
+    display: flex;
+    height: 100%;
+}
+
+/* SIDEBAR */
+
+.sidebar {
+    width: 270px;
+    flex-shrink: 0;
+    background: #14141e;
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    padding: 18px;
+    transition: .25s;
+}
+
+.brand {
+    font-size: 26px;
+    font-weight: 800;
+    letter-spacing: -1px;
+    margin-bottom: 25px;
+}
+
+.brand span {
+    color: var(--purple);
+}
+
+.new-chat {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    color: white;
+    padding: 13px;
+    border-radius: 12px;
+    text-align: left;
+    transition: .2s;
+}
+
+.new-chat:hover {
+    border-color: var(--purple);
+}
+
+.section-title {
+    font-size: 11px;
+    color: var(--muted);
+    margin: 25px 0 12px;
+    letter-spacing: 1px;
+}
+
+.history {
+    flex: 1;
+    overflow-y: auto;
+}
+
+.history-item {
+    padding: 12px;
+    margin-bottom: 5px;
+    border-radius: 10px;
+    color: #c5c4d1;
+    font-size: 13px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: pointer;
+}
+
+.history-item:hover,
+.history-item.active {
+    background: var(--panel2);
+}
+
+.sidebar-footer {
+    border-top: 1px solid var(--border);
+    padding-top: 15px;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+/* MAIN */
+
+.main {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.header {
+    height: 62px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 20px;
+    border-bottom: 1px solid var(--border);
+}
+
+.header-left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.menu-btn {
+    display: none;
+    background: none;
+    border: 0;
+    color: white;
+    font-size: 23px;
+}
+
+.header-name {
+    font-weight: 700;
+}
+
+.status {
+    font-size: 12px;
+    color: #65dba1;
+}
+
+/* CHAT */
+
+.chat-area {
+    flex: 1;
+    overflow-y: auto;
+    padding: 25px 15px;
+    scroll-behavior: smooth;
+}
+
+.welcome {
+    max-width: 650px;
+    margin: 12vh auto 0;
+    text-align: center;
+}
+
+.welcome-icon {
+    width: 70px;
+    height: 70px;
+    display: grid;
+    place-items: center;
+    margin: 0 auto 22px;
+    border-radius: 24px;
+    font-size: 34px;
+    background: linear-gradient(135deg,#a78bfa,#6d5bd0);
+    color: white;
+    box-shadow: 0 0 40px #a78bfa30;
+}
+
+.welcome h1 {
+    font-size: clamp(25px,5vw,34px);
+    margin-bottom: 12px;
+}
+
+.welcome p {
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.7;
+}
+
+.suggestions {
+    display: grid;
+    grid-template-columns: repeat(2,1fr);
+    gap: 12px;
+    margin-top: 32px;
+}
+
+.suggestion {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    color: #dedbea;
+    padding: 17px;
+    border-radius: 14px;
+    text-align: left;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.suggestion:hover {
+    border-color: var(--purple);
+    background: #242132;
+}
+
+/* MESSAGE */
+
+.message {
+    max-width: 800px;
+    margin: 0 auto 28px;
+    display: flex;
+    gap: 13px;
+    line-height: 1.75;
+}
+
+.avatar {
+    width: 35px;
+    height: 35px;
+    flex-shrink: 0;
+    border-radius: 11px;
+    display: grid;
+    place-items: center;
+    background: var(--panel2);
+}
+
+.ai-avatar {
+    background: linear-gradient(135deg,#a78bfa,#6d5bd0);
+}
+
+.message-content {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    padding-top: 4px;
+    font-size: 14px;
+}
+
+.message-content pre {
+    background: #090910;
+    border: 1px solid var(--border);
+    padding: 15px;
+    border-radius: 12px;
+    overflow-x: auto;
+    margin: 12px 0;
+}
+
+.message-content code {
+    font-family: monospace;
+    font-size: 13px;
+}
+
+.message-content p {
+    margin-bottom: 10px;
+}
+
+.message-content ul,
+.message-content ol {
+    padding-left: 23px;
+    margin-bottom: 12px;
+}
+
+.typing {
+    color: var(--purple);
+}
+
+/* INPUT */
+
+.composer {
+    flex-shrink: 0;
+    padding: 14px 15px 10px;
+    border-top: 1px solid var(--border);
+    background: var(--bg);
+}
+
+.input-box {
+    max-width: 800px;
+    margin: auto;
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+    padding: 10px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 17px;
+}
+
+.input-box:focus-within {
+    border-color: var(--purple);
+}
+
+#prompt {
+    flex: 1;
+    min-width: 0;
+    resize: none;
+    max-height: 140px;
+    min-height: 38px;
+    padding: 9px;
+    border: 0;
+    outline: none;
+    color: white;
+    background: transparent;
+    font-size: 14px;
+}
+
+#prompt::placeholder {
+    color: #77778b;
+}
+
+.send-btn {
+    width: 42px;
+    height: 42px;
+    border: 0;
+    border-radius: 12px;
+    background: var(--purple);
+    color: #171020;
+    font-size: 23px;
+    font-weight: bold;
+}
+
+.send-btn:disabled {
+    opacity: .4;
+    cursor: not-allowed;
+}
+
+.send-btn:active {
+    transform: scale(.95);
+}
+
+.note {
+    max-width: 800px;
+    margin: 10px auto 0;
+    color: #77778b;
+    text-align: center;
+    font-size: 11px;
+}
+
+/* MOBILE */
+
+.overlay {
+    display: none;
+}
+
+@media(max-width:700px) {
+    .sidebar {
+        position: fixed;
+        z-index: 20;
+        left: -280px;
+        top: 0;
+        bottom: 0;
+        width: 270px;
+    }
+
+    .sidebar.open {
+        left: 0;
+    }
+
+    .overlay.show {
+        display: block;
+        position: fixed;
+        z-index: 15;
+        inset: 0;
+        background: #0009;
+    }
+
+    .menu-btn {
+        display: block;
+    }
+
+    .header {
+        padding: 0 13px;
+    }
+
+    .chat-area {
+        padding: 20px 12px;
+    }
+
+    .welcome {
+        margin-top: 9vh;
+    }
+
+    .welcome h1 {
+        font-size: 25px;
+    }
+
+    .suggestions {
+        grid-template-columns: 1fr;
+        gap: 9px;
+        margin-top: 24px;
+    }
+
+    .suggestion {
+        padding: 13px;
+    }
+
+    .composer {
+        padding: 10px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="app">
+
+<aside class="sidebar" id="sidebar">
+
+    <div class="brand">Sensi<span>Ai</span></div>
+
+    <button class="new-chat" onclick="newChat()">
+        ＋ Cuộc trò chuyện mới
+    </button>
+
+    <div class="section-title">LỊCH SỬ TRÒ CHUYỆN</div>
+
+    <div class="history" id="history"></div>
+
+    <div class="sidebar-footer">
+        ✦ SensiAi Assistant<br>
+        Version 1.0.0
+    </div>
+
+</aside>
+
+<div class="overlay" id="overlay"
+     onclick="toggleSidebar()"></div>
+
+<main class="main">
+
+    <header class="header">
+
+        <div class="header-left">
+            <button class="menu-btn"
+                    onclick="toggleSidebar()">☰</button>
+
+            <div class="header-name">SensiAi</div>
+        </div>
+
+        <div class="status">● AI Assistant</div>
+
+    </header>
+
+    <section class="chat-area" id="chatArea">
+
+        <div class="welcome" id="welcome">
+
+            <div class="welcome-icon">✦</div>
+
+            <h1>Xin chào! Tôi là SensiAi</h1>
+
+            <p>
+                Trợ lý AI thông minh của bạn.
+                Hãy bắt đầu cuộc trò chuyện nhé!
+            </p>
+
+            <div class="suggestions">
+
+                <button class="suggestion"
+                    onclick="useSuggestion('Hãy giới thiệu về bản thân bạn')">
+                    ✨ Giới thiệu về SensiAi
+                </button>
+
+                <button class="suggestion"
+                    onclick="useSuggestion('Hãy giúp tôi học lập trình HTML')">
+                    💻 Học lập trình
+                </button>
+
+                <button class="suggestion"
+                    onclick="useSuggestion('Viết cho tôi một trang web đẹp')">
+                    🌐 Tạo website
+                </button>
+
+                <button class="suggestion"
+                    onclick="useSuggestion('Giải thích trí tuệ nhân tạo AI')">
+                    🧠 Tìm hiểu AI
+                </button>
+
+            </div>
+        </div>
+
+        <div id="messages"></div>
+
+    </section>
+
+    <footer class="composer">
+
+        <div class="input-box">
+
+            <textarea id="prompt"
+                rows="1"
+                placeholder="Nhắn tin cho SensiAi..."></textarea>
+
+            <button class="send-btn"
+                id="sendBtn"
+                onclick="sendMessage()">↑</button>
+
+        </div>
+
+        <div class="note">
+            SensiAi có thể mắc lỗi. Hãy kiểm tra thông tin quan trọng.
+        </div>
+
+    </footer>
+
+</main>
+</div>
+
+<script>
+const promptInput = document.getElementById("prompt");
+const messagesDiv = document.getElementById("messages");
+const chatArea = document.getElementById("chatArea");
+const welcome = document.getElementById("welcome");
+const sendBtn = document.getElementById("sendBtn");
+
+let messages = [];
+let chats = [];
+
+try {
+    chats = JSON.parse(
+        localStorage.getItem("sensiai_chats") || "[]"
+    );
+
+    if (!Array.isArray(chats)) chats = [];
+} catch {
+    chats = [];
+}
+
+let currentChatId = Date.now();
+
+function saveChats() {
+    try {
+        localStorage.setItem(
+            "sensiai_chats",
+            JSON.stringify(chats)
+        );
+    } catch (error) {
+        console.error("Không thể lưu lịch sử:", error);
+    }
+}
+
+function renderHistory() {
+    const history = document.getElementById("history");
+    history.innerHTML = "";
+
+    [...chats].reverse().forEach(chat => {
+        const item = document.createElement("div");
+
+        item.className = "history-item";
+        item.textContent = chat.title || "Cuộc trò chuyện";
+
+        if (chat.id === currentChatId) {
+            item.classList.add("active");
+        }
+
+        item.onclick = () => loadChat(chat.id);
+
+        history.appendChild(item);
+    });
+}
+
+function saveCurrentChat() {
+    if (!messages.length) return;
+
+    const firstUser = messages.find(
+        msg => msg.role === "user"
+    );
+
+    const title = firstUser
+        ? firstUser.content.slice(0, 35)
+        : "Cuộc trò chuyện";
+
+    const index = chats.findIndex(
+        chat => chat.id === currentChatId
+    );
+
+    const chatData = {
+        id: currentChatId,
+        title,
+        messages: [...messages]
+    };
+
+    if (index >= 0) {
+        chats[index] = chatData;
+    } else {
+        chats.push(chatData);
+    }
+
+    saveChats();
+    renderHistory();
+}
+
+function loadChat(id) {
+    const chat = chats.find(item => item.id === id);
+    if (!chat) return;
+
+    currentChatId = chat.id;
+    messages = [...chat.messages];
+
+    renderMessages();
+    renderHistory();
+    closeSidebar();
+}
+
+function newChat() {
+    messages = [];
+    currentChatId = Date.now();
+
+    messagesDiv.innerHTML = "";
+    welcome.style.display = "block";
+
+    promptInput.value = "";
+
+    renderHistory();
+    closeSidebar();
+}
+
+function toggleSidebar() {
+    document.getElementById("sidebar")
+        .classList.toggle("open");
+
+    document.getElementById("overlay")
+        .classList.toggle("show");
+}
+
+function closeSidebar() {
+    document.getElementById("sidebar")
+        .classList.remove("open");
+
+    document.getElementById("overlay")
+        .classList.remove("show");
+}
+
+function useSuggestion(text) {
+    promptInput.value = text;
+    sendMessage();
+}
+
+function escapeHTML(text) {
+    return text.replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#039;"
+    })[char]);
+}
+
+function formatMessage(text) {
+    let safe = escapeHTML(text);
+
+    const blocks = [];
+
+    safe = safe.replace(
+        /```(?:[a-zA-Z0-9_-]+)?\n?([\s\S]*?)```/g,
+        (_, code) => {
+            const index = blocks.length;
+            blocks.push(code.trim());
+            return `%%CODEBLOCK${index}%%`;
+        }
+    );
+
+    safe = safe.replace(
+        /`([^`]+)`/g,
+        "<code>$1</code>"
+    );
+
+    safe = safe.replace(
+        /\*\*(.*?)\*\*/g,
+        "<strong>$1</strong>"
+    );
+
+    safe = safe.replace(
+        /\n/g,
+        "<br>"
+    );
+
+    blocks.forEach((code, index) => {
+        safe = safe.replace(
+            `%%CODEBLOCK${index}%%`,
+            "<pre><code>" + code + "</code></pre>"
+        );
+    });
+
+    return safe;
+}
+
+function addMessageToScreen(role, content) {
+    const wrapper = document.createElement("div");
+    wrapper.className = "message";
+
+    const avatar = document.createElement("div");
+
+    avatar.className = role === "assistant"
+        ? "avatar ai-avatar"
+        : "avatar";
+
+    avatar.textContent = role === "assistant"
+        ? "✦"
+        : "👤";
+
+    const body = document.createElement("div");
+    body.className = "message-content";
+    body.innerHTML = formatMessage(content);
+
+    wrapper.appendChild(avatar);
+    wrapper.appendChild(body);
+
+    messagesDiv.appendChild(wrapper);
+}
+
+function renderMessages() {
+    messagesDiv.innerHTML = "";
+
+    welcome.style.display = messages.length
+        ? "none"
+        : "block";
+
+    messages.forEach(msg => {
+        addMessageToScreen(msg.role, msg.content);
+    });
+
+    scrollBottom();
+}
+
+function scrollBottom() {
+    chatArea.scrollTop = chatArea.scrollHeight;
+}
+
+async function sendMessage() {
+    const text = promptInput.value.trim();
+
+    if (!text || sendBtn.disabled) return;
+
+    welcome.style.display = "none";
+
+    messages.push({
+        role: "user",
+        content: text
+    });
+
+    addMessageToScreen("user", text);
+
+    promptInput.value = "";
+    promptInput.style.height = "38px";
+
+    sendBtn.disabled = true;
+
+    const loading = document.createElement("div");
+    loading.className = "message";
+
+    const avatar = document.createElement("div");
+    avatar.className = "avatar ai-avatar";
+    avatar.textContent = "✦";
+
+    const loadingText = document.createElement("div");
+    loadingText.className = "message-content typing";
+    loadingText.textContent = "SensiAi đang suy nghĩ...";
+
+    loading.appendChild(avatar);
+    loading.appendChild(loadingText);
+
+    messagesDiv.appendChild(loading);
+    scrollBottom();
+
+    try {
+        const response = await fetch("/api/chat", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                messages: messages.slice(-20)
+            })
+        });
+
+        const data = await response.json();
+
+        loading.remove();
+
+        if (!response.ok || !data.success) {
+            throw new Error(
+                data.error || "Không thể kết nối AI."
+            );
+        }
+
+        const reply = data.reply ||
+            "SensiAi chưa tạo được câu trả lời.";
+
+        messages.push({
+            role: "assistant",
+            content: reply
+        });
+
+        addMessageToScreen("assistant", reply);
+
+        saveCurrentChat();
+
+    } catch (error) {
+        loading.remove();
+
+        const errorText =
+            "⚠️ " + error.message +
+            "\n\nHãy kiểm tra server.js, API Key và kết nối mạng.";
+
+        messages.push({
+            role: "assistant",
+            content: errorText
+        });
+
+        addMessageToScreen("assistant", errorText);
+
+        saveCurrentChat();
+
+    } finally {
+        sendBtn.disabled = false;
+        scrollBottom();
+    }
+}
+
+promptInput.addEventListener("keydown", event => {
+    if (
+        event.key === "Enter" &&
+        !event.shiftKey
+    ) {
+        event.preventDefault();
+        sendMessage();
+    }
+});
+
+promptInput.addEventListener("input", function() {
+    this.style.height = "38px";
+
+    this.style.height =
+        Math.min(this.scrollHeight, 140) + "px";
+});
+
+renderHistory();
+
+</script>
+
+</body>
+  </html>
+  
