@@ -1,5 +1,6 @@
+
 import express from "express";
-import { GoogleGenAI } from "@google/genai";
+import OpenAI from "openai";
 import { rateLimit } from "express-rate-limit";
 
 const app = express();
@@ -8,31 +9,33 @@ const PORT = process.env.PORT || 3000;
 app.use(express.json({ limit: "1mb" }));
 app.use(express.static("public"));
 
-const limiter = rateLimit({
-  windowMs: 60 * 1000,
-  limit: 20,
-  standardHeaders: "draft-8",
-  legacyHeaders: false
-});
-
-app.use("/api/chat", limiter);
+app.use(
+  "/api/chat",
+  rateLimit({
+    windowMs: 60 * 1000,
+    limit: 20,
+    standardHeaders: "draft-8",
+    legacyHeaders: false
+  })
+);
 
 app.get("/api/status", (req, res) => {
   res.json({
     success: true,
     service: "SensiAi",
-    provider: "Google Gemini"
+    provider: "Cloudflare Workers AI"
   });
 });
 
 app.post("/api/chat", async (req, res) => {
   try {
-    const apiKey = process.env.GEMINI_API_KEY;
+    const accountId = process.env.CLOUDFLARE_ACCOUNT_ID;
+    const apiToken = process.env.CLOUDFLARE_API_TOKEN;
 
-    if (!apiKey) {
+    if (!accountId || !apiToken) {
       return res.status(500).json({
         success: false,
-        error: "Chưa cấu hình GEMINI_API_KEY trên Render."
+        error: "Chưa cấu hình Cloudflare trên Render."
       });
     }
 
@@ -45,7 +48,7 @@ app.post("/api/chat", async (req, res) => {
       });
     }
 
-    const contents = messages
+    const validMessages = messages
       .slice(-20)
       .filter(m =>
         m &&
@@ -54,37 +57,44 @@ app.post("/api/chat", async (req, res) => {
         m.content.trim().length > 0
       )
       .map(m => ({
-        role: m.role === "assistant" ? "model" : "user",
-        parts: [{ text: m.content.slice(0, 10000) }]
+        role: m.role,
+        content: m.content.slice(0, 10000)
       }));
 
-    if (contents.length === 0) {
+    if (!validMessages.length) {
       return res.status(400).json({
         success: false,
         error: "Không tìm thấy nội dung tin nhắn."
       });
     }
 
-    const ai = new GoogleGenAI({ apiKey });
-
-    const model =
-      process.env.GEMINI_MODEL || "gemini-3.8-flash";
-
-    const result = await ai.models.generateContent({
-      model,
-      contents,
-      config: {
-        systemInstruction:
-          "Bạn là SensiAi, một trợ lý AI thân thiện, hữu ích. " +
-          "Trả lời bằng tiếng Việt khi người dùng sử dụng tiếng Việt. " +
-          "Giải thích rõ ràng, chính xác và dễ hiểu."
-      }
+    const client = new OpenAI({
+      apiKey: apiToken,
+      baseURL:
+        `https://api.cloudflare.com/client/v4/accounts/${accountId}/ai/v1`
     });
 
-    const reply = result.text;
+    const completion = await client.chat.completions.create({
+      model: "@cf/meta/llama-3.1-8b-instruct",
+      messages: [
+        {
+          role: "system",
+          content:
+            "Bạn là SensiAi, một trợ lý AI thân thiện. " +
+            "Hãy trả lời bằng tiếng Việt khi người dùng nói tiếng Việt. " +
+            "Giải thích rõ ràng, chính xác và dễ hiểu."
+        },
+        ...validMessages
+      ],
+      temperature: 0.7,
+      max_tokens: 1500
+    });
+
+    const reply =
+      completion.choices?.[0]?.message?.content;
 
     if (!reply) {
-      throw new Error("Gemini không trả về nội dung.");
+      throw new Error("Cloudflare không trả về nội dung.");
     }
 
     return res.json({
@@ -93,31 +103,38 @@ app.post("/api/chat", async (req, res) => {
     });
 
   } catch (error) {
-    console.error("SENSIAI GEMINI ERROR:", error);
+    console.error("SENSIAI CLOUDFLARE ERROR:", error);
 
     const status = Number(error.status || error.statusCode || 0);
-
-    if (status === 429) {
-      return res.status(429).json({
-        success: false,
-        error: "Gemini đang giới hạn lượt sử dụng. Hãy thử lại sau."
-      });
-    }
 
     if (status === 401 || status === 403) {
       return res.status(502).json({
         success: false,
-        error: "Gemini API Key không hợp lệ hoặc chưa có quyền."
+        error: "API Token sai hoặc thiếu quyền Workers AI."
+      });
+    }
+
+    if (status === 429) {
+      return res.status(429).json({
+        success: false,
+        error: "Cloudflare đã đạt giới hạn sử dụng. Hãy thử lại sau."
+      });
+    }
+
+    if (status === 404) {
+      return res.status(502).json({
+        success: false,
+        error: "Không tìm thấy model hoặc endpoint AI."
       });
     }
 
     return res.status(500).json({
       success: false,
-      error: "SensiAi chưa xử lý được yêu cầu. Hãy kiểm tra Logs trên Render."
+      error: "SensiAi gặp lỗi kết nối Cloudflare. Kiểm tra Render Logs."
     });
   }
 });
 
 app.listen(PORT, "0.0.0.0", () => {
-  console.log(`SensiAi is running on port ${PORT}`);
+  console.log("SensiAi Cloudflare đang chạy tại cổng " + PORT);
 });
