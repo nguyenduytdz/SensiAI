@@ -1,3 +1,4 @@
+
 {
   "name": "sensiai",
   "version": "1.0.0",
@@ -6,8 +7,8 @@
     "start": "node server.js"
   },
   "dependencies": {
+    "@google/genai": "latest",
     "express": "^5.1.0",
-    "express-rate-limit": "^8.1.0",
-    "openai": "^5.12.0"
+    "express-rate-limit": "^8.1.0"
   }
 }
